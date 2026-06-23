@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="theme-color" content="#0b0c0e" />
+<title>PhishGuard — Phishing Recognition Trainer</title>
+<meta name="description" content="Hunt the tells. Interactive defensive security-awareness trainer." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: #0b0c0e;
+    color: #e8e9ec;
+    font-family: 'Sora', ui-sans-serif, system-ui, sans-serif;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection { background: rgba(52,211,153,0.18); }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  input { font-family: inherit; }
+  a { text-decoration: none; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes glowPulse {
+    0%,100% { opacity: .45; }
+    50%      { opacity: .8; }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% center; }
+    to   { background-position:  200% center; }
+  }
+  @keyframes badgePop {
+    0%   { transform: scale(0) rotate(-15deg); opacity: 0; }
+    70%  { transform: scale(1.2) rotate(3deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  @keyframes scanLine {
+    from { transform: translateY(0); }
+    to   { transform: translateY(164px); }
+  }
+
+  .fade-in { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
+
+  /* ambient glow */
+  #glow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(620px 300px at 78% -6%, rgba(52,211,153,0.09), transparent 70%);
+    animation: glowPulse 7s ease-in-out infinite;
+  }
+
+  /* header */
+  #header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11,12,14,0.78);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  #header-inner {
+    max-width: 940px; margin: 0 auto;
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  #logo-btn {
+    display: flex; align-items: center; gap: 10px;
+    background: none; border: none; padding: 0;
+  }
+  #logo-icon {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: rgba(52,211,153,0.12);
+    border: 1px solid rgba(52,211,153,0.3);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  #logo-text { font-size: 15px; font-weight: 700; letter-spacing: -.3px; color: #e8e9ec; }
+  #header-sub { font-size: 11.5px; font-family: 'JetBrains Mono', monospace; color: #74757c; }
+
+  /* main */
+  #main { max-width: 940px; margin: 0 auto; padding: 44px 24px 80px; position: relative; z-index: 1; }
+
+  /* ——— LANDING ——— */
+  .hero-grid {
+    display: grid; grid-template-columns: 1.4fr 1fr;
+    gap: 40px; align-items: center; margin-bottom: 52px;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-family: 'JetBrains Mono', monospace;
+    color: #34d399; background: rgba(52,211,153,0.12);
+    border: 1px solid rgba(52,211,153,0.25);
+    padding: 6px 12px; border-radius: 100px;
+    margin-bottom: 22px; letter-spacing: .5px;
+  }
+  .hero-h1 {
+    font-size: 46px; line-height: 1.04; letter-spacing: -1.4px;
+    font-weight: 700; color: #e8e9ec; margin-bottom: 18px;
+  }
+  .hero-h1 span { color: #34d399; }
+  .hero-p { font-size: 15.5px; color: #9a9ba2; line-height: 1.65; max-width: 52ch; }
+  .hero-stats { display: flex; gap: 24px; margin-top: 26px; flex-wrap: wrap; }
+  .hero-stat-v { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 600; color: #e8e9ec; }
+  .hero-stat-l { font-size: 12px; color: #74757c; margin-top: 2px; }
+
+  .hero-aside {
+    background: linear-gradient(160deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 18px; padding: 20px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 30px 60px -30px rgba(0,0,0,0.7);
+  }
+  .hero-aside-from {
+    display: flex; align-items: center; gap: 9px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+    color: #74757c; margin-bottom: 14px;
+  }
+  .hero-aside-from .danger { color: #fb7185; }
+  .hero-aside-subj { font-size: 13.5px; font-weight: 600; color: #e8e9ec; margin-bottom: 8px; }
+  .hero-aside-body { font-size: 12.5px; color: #9a9ba2; line-height: 1.6; margin-bottom: 14px; }
+  .hero-aside-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: #fbbf24; background: rgba(251,191,36,0.1);
+    border: 1px solid rgba(251,191,36,0.3); padding: 6px 10px; border-radius: 7px;
+  }
+
+  .tier-label {
+    font-size: 12px; font-family: 'JetBrains Mono', monospace;
+    color: #74757c; text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 16px;
+  }
+  .tier-list { display: flex; flex-direction: column; gap: 12px; }
+  .tier-btn {
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 18px; align-items: center; text-align: left;
+    background: #131418; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 20px 22px; width: 100%;
+    transition: all .3s cubic-bezier(.16,1,.3,1);
+  }
+  .tier-btn:hover { border-color: rgba(255,255,255,0.14); transform: translateY(-2px); background: #181a1f; }
+  .tier-btn:hover .tier-arrow { color: #34d399; }
+  .tier-btn:active { transform: translateY(0); }
+  .tier-icon-wrap {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: #0e0f12; border: 1px solid rgba(255,255,255,0.14);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .tier-name { font-size: 17px; font-weight: 600; color: #e8e9ec; }
+  .tier-tag { font-size: 11.5px; font-family: 'JetBrains Mono', monospace; color: #34d399; }
+  .tier-best { font-size: 10.5px; font-family: 'JetBrains Mono', monospace; color: #74757c; }
+  .tier-desc { font-size: 13px; color: #9a9ba2; line-height: 1.55; margin-top: 4px; max-width: 60ch; }
+  .tier-arrow { display: flex; align-items: center; gap: 10px; color: #74757c; flex-shrink: 0; }
+  .tier-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  .gauntlet-btn {
+    background: linear-gradient(120deg, #131418, #0e0f12) !important;
+    border-color: rgba(52,211,153,0.22) !important;
+  }
+  .gauntlet-btn:hover {
+    border-color: rgba(52,211,153,0.45) !important;
+    box-shadow: 0 0 0 1px rgba(52,211,153,0.15);
+  }
+  .gauntlet-icon-wrap {
+    background: rgba(52,211,153,0.1) !important;
+    border-color: rgba(52,211,153,0.3) !important;
+  }
+
+  .landing-note { font-size: 12px; color: #74757c; margin-top: 28px; line-height: 1.6; max-width: 70ch; }
+
+  /* ——— STAGE ——— */
+  .progress-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .progress-pips { display: flex; gap: 6px; flex: 1; min-width: 150px; }
+  .pip { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.08); transition: background .3s; }
+  .pip.done { background: #34d399; }
+  .pip.current { background: #9a9ba2; }
+  .progress-meta { display: flex; gap: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .meta-pos { color: #74757c; }
+  .meta-score { color: #34d399; display: flex; align-items: center; gap: 5px; }
+  .meta-streak { color: #fbbf24; display: flex; align-items: center; gap: 5px; }
+
+  .channel-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11.5px; font-family: 'JetBrains Mono', monospace;
+    color: #9a9ba2; background: #131418; border: 1px solid rgba(255,255,255,0.08);
+    padding: 5px 11px; border-radius: 7px; text-transform: uppercase; letter-spacing: .8px;
+  }
+  .channel-sub { font-size: 11.5px; font-family: 'JetBrains Mono', monospace; color: #74757c; }
+
+  .hunt-tip {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.22);
+    margin-bottom: 14px; font-size: 12.5px; color: #d8d3c4; line-height: 1.55;
+  }
+
+  /* message card */
+  .msg-card {
+    background: #131418; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; overflow: hidden;
+    box-shadow: 0 24px 50px -28px rgba(0,0,0,0.6);
+  }
+  .msg-body { padding: 22px 22px 18px; }
+  .statusbar {
+    border-top: 1px solid rgba(255,255,255,0.08); background: #0e0f12;
+    padding: 9px 16px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+    color: #74757c; display: flex; align-items: center; gap: 8px; min-height: 38px;
+    transition: color .2s;
+  }
+  .statusbar.active { color: #fbbf24; }
+
+  /* inspect panel */
+  .inspect-panel {
+    margin-top: 10px; padding: 12px; border-radius: 10px;
+    background: #0e0f12; border: 1px solid rgba(255,255,255,0.08);
+    animation: fadeUp .35s both;
+  }
+  .inspect-label {
+    font-size: 10.5px; color: #74757c; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 9px; font-family: 'JetBrains Mono', monospace;
+  }
+  .auth-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 9px; }
+  .auth-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    padding: 3px 9px; border-radius: 6px; letter-spacing: .2px;
+  }
+  .chip-pass { color:#34d399; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25); }
+  .chip-fail { color:#fb7185; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.25); }
+  .chip-soft { color:#fbbf24; background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.25); }
+  .inspect-mono { font-family:'JetBrains Mono',monospace; font-size:11.5px; color:#9a9ba2; line-height:1.8; }
+  .inspect-note { margin-top:9px; font-size:12px; color:#fbbf24; display:flex; gap:7px; align-items:flex-start; }
+
+  /* hunt zones */
+  .hz {
+    display: inline; border-radius: 7px; cursor: pointer;
+    transition: box-shadow .3s cubic-bezier(.16,1,.3,1), background .3s, padding .15s;
+    position: relative;
+  }
+  .hz.block { display: block; }
+  .hz:hover { box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 0 0 4px rgba(255,255,255,0.03); background: rgba(255,255,255,0.025); }
+  .hz.marked { box-shadow: 0 0 0 1.5px #fbbf24, 0 0 0 5px rgba(251,191,36,0.15); background: rgba(251,191,36,0.09); padding: 1px 5px; }
+  .hz.marked.block { padding: 6px 8px; }
+  .hz.reveal-caught { box-shadow: 0 0 0 1.5px #10b981, 0 0 0 5px rgba(52,211,153,0.12); background: rgba(52,211,153,0.09); padding: 1px 5px; }
+  .hz.reveal-caught.block { padding: 6px 8px; }
+  .hz.reveal-missed { box-shadow: 0 0 0 1.5px #f43f5e, 0 0 0 5px rgba(244,63,94,0.12); background: rgba(244,63,94,0.09); padding: 1px 5px; }
+  .hz.reveal-missed.block { padding: 6px 8px; }
+  .hz.reveal-fp { box-shadow: 0 0 0 1.5px rgba(244,63,94,0.35); }
+  .hz-badge {
+    position: absolute; top: -8px; right: -8px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: #0b0c0e; display: grid; place-items: center; z-index: 2;
+    animation: badgePop .3s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  /* email view */
+  .email-avatar {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg,#181a1f,#0e0f12);
+    border: 1px solid rgba(255,255,255,0.14);
+    display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #9a9ba2;
+  }
+  .email-from-row { display: flex; gap: 12px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .email-name { font-size: 14px; font-weight: 600; color: #e8e9ec; }
+  .email-addr { font-size: 12.5px; color: #9a9ba2; font-family: 'JetBrains Mono', monospace; word-break: break-all; margin-top: 2px; }
+  .email-date { font-size: 12px; color: #74757c; font-family: 'JetBrains Mono', monospace; flex-shrink: 0; }
+  .email-body-p { margin: 0 0 13px; font-size: 14.5px; color: #c9cace; line-height: 1.72; }
+  .email-body-p:last-child { margin-bottom: 0; }
+  .cta-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+  }
+  .cta-phish { background:#181a1f; color:#e8e9ec; border:1px solid rgba(255,255,255,0.14); }
+  .cta-safe  { background:#34d399; color:#04130c; border:1px solid #34d399; }
+  .cta-shows { font-family:'JetBrains Mono',monospace; font-size:11px; color:#74757c; margin-top:8px; }
+  .cta-goes  { font-family:'JetBrains Mono',monospace; font-size:11px; color:#fbbf24; margin-top:3px; }
+
+  /* sms */
+  .sms-wrap { max-width: 390px; margin: 0 auto; }
+  .sms-header { text-align: center; margin-bottom: 16px; }
+  .sms-bubble {
+    align-self: flex-start; max-width: 88%;
+    background: #181a1f; border: 1px solid rgba(255,255,255,0.08);
+    padding: 11px 14px; border-radius: 16px; border-bottom-left-radius: 5px;
+    font-size: 13.5px; color: #d4d5d9; line-height: 1.5; margin-bottom: 8px;
+  }
+
+  /* web/browser */
+  .browser-chrome {
+    background: #0e0f12; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px; overflow: hidden;
+  }
+  .browser-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .browser-dots { display: flex; gap: 6px; }
+  .browser-dot { width: 11px; height: 11px; border-radius: 50%; opacity: .85; }
+  .browser-url {
+    flex: 1; margin-left: 6px; background: #131418;
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+    padding: 7px 12px; display: flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+  }
+  .fake-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .fake-inp {
+    width: 100%; background: #131418; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 10px 12px; color: #9a9ba2; font-size: 13px; font-family: inherit;
+  }
+  .fake-submit {
+    height: 38px; border-radius: 8px; background: #34d399; opacity: .5;
+    display: grid; place-items: center; color: #04130c; font-size: 13px; font-weight: 600; margin-top: 4px;
+  }
+
+  /* QR */
+  .qr-grid {
+    display: inline-grid;
+    background: #fff; padding: 12px; border-radius: 10px;
+    position: relative; overflow: hidden;
+  }
+  .qr-scan-line {
+    position: absolute; left: 12px; right: 12px; height: 2px;
+    background: linear-gradient(90deg, transparent, #34d399, transparent);
+    opacity: .7; animation: scanLine 2s ease-in-out infinite alternate;
+  }
+
+  /* calendar */
+  .cal-meta-grid {
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 8px 14px; font-size: 13px;
+    margin-bottom: 14px; padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* voice */
+  .voice-header {
+    display: flex; gap: 13px; align-items: center;
+    margin-bottom: 16px; padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .voice-avatar {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.22);
+    display: grid; place-items: center;
+  }
+  .transcript-row { display: flex; gap: 11px; }
+  .transcript-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #0e0f12; border: 1px solid rgba(255,255,255,0.14);
+    flex-shrink: 0; display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #74757c;
+  }
+  .transcript-text { font-size: 14px; color: #c9cace; line-height: 1.65; font-style: italic; flex: 1; }
+
+  /* inspect toggle btn */
+  .inspect-btn {
+    margin-top: 14px; display: inline-flex; align-items: center; gap: 8px;
+    background: transparent; border: 1px solid rgba(255,255,255,0.08); color: #9a9ba2;
+    padding: 9px 14px; border-radius: 9px; font-size: 12.5px; transition: all .2s;
+  }
+  .inspect-btn:hover { border-color: rgba(255,255,255,0.18); color: #e8e9ec; }
+
+  /* verdict buttons */
+  .verdict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .verdict-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #131418; border: 1px solid rgba(255,255,255,0.08);
+    color: #e8e9ec; padding: 16px 18px; border-radius: 12px;
+    font-size: 14.5px; font-weight: 600;
+    transition: all .25s cubic-bezier(.16,1,.3,1);
+  }
+  .verdict-btn.danger:hover { border-color: #fb7185; background: #181a1f; transform: translateY(-2px); }
+  .verdict-btn.safe:hover   { border-color: #34d399; background: #181a1f; transform: translateY(-2px); }
+  .verdict-btn:active { transform: scale(.98); }
+
+  /* reveal */
+  .reveal-banner {
+    display: flex; align-items: center; gap: 13px;
+    padding: 16px 18px; border-radius: 13px;
+  }
+  .reveal-banner.correct { background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25); }
+  .reveal-banner.wrong   { background:rgba(244,63,94,0.1);  border:1px solid rgba(244,63,94,0.25); }
+  .reveal-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    display: grid; place-items: center;
+  }
+  .reveal-title { font-size: 15px; font-weight: 700; }
+  .reveal-sub { font-size: 12.5px; color: #9a9ba2; margin-top: 2px; }
+  .reveal-explain { font-size: 14px; color: #c5c6ca; line-height: 1.7; margin: 18px 0 6px; max-width: 66ch; }
+
+  .breakdown-wrap { border: 1px solid rgba(255,255,255,0.08); border-radius: 13px; overflow: hidden; margin-top: 14px; }
+  .breakdown-head { padding: 11px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); background: #0e0f12; font-size: 11px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 1px; color: #74757c; }
+  .breakdown-row { display: flex; gap: 12px; padding: 13px 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .breakdown-row:first-child { border-top: none; }
+  .breakdown-tag { font-size: 10px; font-family:'JetBrains Mono',monospace; border-radius:5px; padding:1px 7px; text-transform:uppercase; letter-spacing:.5px; }
+
+  .next-btn {
+    margin-top: 20px; display: inline-flex; align-items: center; gap: 9px;
+    background: #34d399; color: #04130c; border: none;
+    padding: 13px 22px; border-radius: 11px; font-size: 14px; font-weight: 700;
+    transition: all .25s cubic-bezier(.16,1,.3,1);
+  }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -10px rgba(16,185,129,.6); }
+  .next-btn:active { transform: translateY(0); }
+
+  /* results */
+  .results-wrap { max-width: 640px; margin: 0 auto; animation: fadeUp .4s both; }
+  .stat-card { background:#131418; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; }
+  .stat-bar { height:6px; border-radius:3px; background:#0e0f12; overflow:hidden; margin-top:12px; }
+  .stat-fill { height:100%; border-radius:3px; transition: width 1s cubic-bezier(.16,1,.3,1); }
+  .ghost-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent; color: #9a9ba2; border: 1px solid rgba(255,255,255,0.08);
+    padding: 13px 18px; border-radius: 11px; font-size: 13.5px; font-weight: 600;
+    transition: all .2s;
+  }
+  .ghost-btn:hover { border-color: rgba(255,255,255,0.18); color: #e8e9ec; }
+
+  /* svg icons helper */
+  .icon { display:inline-block; vertical-align:middle; flex-shrink:0; }
+
+  /* responsive */
+  @media(max-width:760px){
+    .hero-grid { grid-template-columns:1fr; gap:26px; }
+    .hero-h1 { font-size:33px; }
+    .hero-aside { order:-1; }
+    .verdict-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="glow"></div>
+
+<header id="header">
+  <div id="header-inner">
+    <button id="logo-btn" onclick="showScreen('landing')">
+      <div id="logo-icon">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <span id="logo-text">PhishGuard</span>
+    </button>
+    <div id="header-sub">recognition trainer</div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<script>
+/* ================================================================ */
+/*  ICONS — inline SVG helpers                                       */
+/* ================================================================ */
+const I = {
+  shield:    `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  mail:      `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg>`,
+  sms:       `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  globe:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+  qr:        `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="4" height="4"/><path d="M21 18v3M18 21h3"/></svg>`,
+  cal:       `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  phone:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 15.92z"/></svg>`,
+  lock:      `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  check:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+  x:         `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>`,
+  alert:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  search:    `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  eye:       `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  eyeoff:    `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+  arrow:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+  back:      `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+  replay:    `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>`,
+  award:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
+  flame:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  target:    `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
+  cross:     `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="2" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>`,
+  sparkle:   `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3z"/></svg>`,
+  shieldalert:`<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  shieldcheck:`<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  key:       `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
+  voicemail: `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="11.5" r="4.5"/><circle cx="18.5" cy="11.5" r="4.5"/><line x1="5.5" y1="16" x2="18.5" y2="16"/></svg>`,
+  volume:    `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
+  flag:      `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
+  scan:      `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
+  zap:       `<svg class="icon" width="VAL" height="VAL" viewBox="0 0 24 24" fill="none" stroke="CCC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+};
+function ic(name, size=14, color='currentColor') {
+  return I[name].replace(/VAL/g, size).replace(/CCC/g, color);
+}
+
+/* ================================================================ */
+/*  DATA                                                              */
+/* ================================================================ */
+const SCENARIOS = [
+  {id:'l1-bank',level:1,channel:'email',isPhishing:true,
+    subject:'URGENT: Your account has been LIMITED — verify within 24 hours',
+    from:{name:'Regions Bank Security',email:'alert@regions-bank.security-verify.com',spf:'fail',dkim:'none',returnPath:'bounce@mail-7732.security-verify.com'},
+    to:'you@email.com',date:'8:14 AM',
+    body:['Dear Valued Customer,','We detected unusual activity on your account and have temporarily LIMITED access for your protection. You must confirm your identity immediately or your account will be permanently closed.','Failure to verify within 24 hours will result in suspension of all online banking services.'],
+    cta:{label:'Restore My Account Now',display:'https://regions.com/verify',real:'http://regions-bank.security-verify.com/login.php?id=8842'},
+    flags:[
+      {sel:'from',text:'Lookalike domain',why:'The real bank is regions.com. Here the brand sits in a subdomain of security-verify.com — attacker-owned. Read domains right-to-left: the true owner is the last two labels.'},
+      {sel:'cta',text:'Link text ≠ destination',why:"The button reads regions.com but the href points to the attacker domain. A link's visible text is decoration; only the destination matters."},
+      {sel:'auth',text:'SPF fail, no DKIM',why:"A real bank's mail passes SPF and is DKIM-signed. A fail means the sending server isn't authorized for that domain."},
+      {sel:'body',text:'Manufactured urgency',why:"'24 hours', 'permanently closed', ALL CAPS. Pressure stops you thinking. Banks don't threaten instant closure by email."},
+    ],
+    explain:"Classic credential harvesting: spoofed brand on an attacker domain, a button that lies about its destination, failed authentication, and a countdown to panic you into clicking."},
+
+  {id:'l1-news',level:1,channel:'email',isPhishing:false,
+    subject:'Your weekly digest from Overcast — 3 new episodes',
+    from:{name:'Overcast',email:'digest@mail.overcast.fm',spf:'pass',dkim:'pass',returnPath:'bounce@mail.overcast.fm'},
+    to:'you@email.com',date:'Tue 6:02 AM',
+    body:["Hey there,","Here's what dropped in your library this week. Nothing urgent — just three new episodes from shows you follow.","You're receiving this because you subscribed to weekly digests. Manage preferences any time."],
+    cta:{label:'Open in Overcast',display:'https://overcast.fm/podcasts',real:'https://overcast.fm/podcasts'},
+    flags:[
+      {sel:'auth',text:'SPF + DKIM pass',why:'Authentication passes and the signing domain matches the brand (overcast.fm).'},
+      {sel:'cta',text:'Link matches sender domain',why:'The button stays on the same domain as the sender. Consistent and expected.'},
+      {sel:'body',text:'No pressure, expected context',why:"It references a subscription you opted into and asks for nothing. Legit mail informs; it rarely demands."},
+    ],
+    explain:"Legitimate. Authentication passes, every link stays on the real domain, no demand for credentials. Not every email is an attack — recognizing safe mail matters too."},
+
+  {id:'l1-sms',level:1,channel:'sms',isPhishing:true,
+    from:{name:'+1 (820) 415-7732'},date:'11:47 AM',
+    smsLines:['USPS: Your package #US9241 is on hold due to an unpaid delivery fee of $1.95.','Update your payment to release it:'],
+    link:{display:'usps-redelivery.info/pay',real:'http://usps-redelivery.info/pay?ref=US9241'},
+    flags:[
+      {sel:'link',text:'Not a USPS domain',why:"USPS uses usps.com / tools.usps.com. 'usps-redelivery.info' is unrelated, dressed up with the brand name."},
+      {sel:'body',text:'Tiny fee, big pressure',why:"A $1.95 'fee' feels too small to question — that's the point. It's bait to capture your card on the next page."},
+      {sel:'from',text:'Random mobile number',why:"Shippers send from short codes or verified senders, not a random 10-digit cell."},
+    ],
+    explain:"Smishing. The brand is real, but the domain, random sender, and trivial fee all point to a card-harvesting page. Track packages from the app or a site you typed yourself."},
+
+  {id:'l1-it',level:1,channel:'email',isPhishing:true,
+    subject:'[Action Required] Mailbox storage 99% full — re-validate to avoid loss',
+    from:{name:'IT Helpdesk',email:'helpdesk@mail-admin-portal.com',spf:'softfail',dkim:'none',returnPath:'noreply@mail-admin-portal.com'},
+    to:'you@email.com',date:'4:31 PM',
+    body:['Dear User,','Your mailbox has reached 99% of its quota. Incoming messages will be REJECTED until you re-validate your account.','Click below and sign in with your current password to keep your storage active.'],
+    cta:{label:'Re-Validate Mailbox',display:'Validate Account',real:'http://mail-admin-portal.com/owa/auth.php'},
+    flags:[
+      {sel:'from',text:'Generic external domain',why:"Real IT mails from your own org's domain, not 'mail-admin-portal.com'. 'IT Helpdesk' is just a display name."},
+      {sel:'body',text:'Asks you to sign in via a link',why:"The goal is your password on their page. IT doesn't need you to re-enter your password to free storage."},
+      {sel:'auth',text:'Softfail / no DKIM',why:"Authentication isn't clean. Combined with the external domain, that's a strong tell."},
+    ],
+    explain:"A credential phish in an IT-support costume. The quota story creates fear of losing mail, and the fix requires your password on an attacker page."},
+
+  {id:'l2-m365',level:2,channel:'email',isPhishing:true,
+    subject:'Unusual sign-in activity on your account',
+    from:{name:'Microsoft account team',email:'account-security@microsoftonline-security.com',spf:'pass',dkim:'pass',returnPath:'bounce@microsoftonline-security.com'},
+    to:'you@email.com',date:'Today 9:18 AM',
+    body:['We detected a sign-in attempt from a new device.','Location: Lagos, Nigeria  •  IP: 102.89.34.117  •  Browser: Chrome on Windows','If this was you, no action is needed. If you don\'t recognize this activity, secure your account now.'],
+    cta:{label:'Review activity',display:'Review recent activity',real:'https://microsoftonline-security.com/account/recover?session=ae91f'},
+    flags:[
+      {sel:'from',text:'Plausible but fake domain',why:"Real Microsoft security mail comes from accountprotection.microsoft.com. 'microsoftonline-security.com' borrows the familiar string but is a separate, attacker-registered domain."},
+      {sel:'auth',text:'Auth passes — for the WRONG domain',why:"SPF/DKIM only prove the mail really came from microsoftonline-security.com. Passing auth on a malicious domain is still malicious. Check WHICH domain passed."},
+      {sel:'cta',text:'Recovery link off-brand',why:"The 'review' link stays on the fake domain and carries a session token to a convincing fake login."},
+      {sel:'body',text:'Scary-but-believable detail',why:"A specific foreign city and IP make it feel real and push you to click. Detail is persuasion, not proof."},
+    ],
+    explain:"A polished phish that passes email authentication — because the attacker authenticated their own lookalike domain. 'SPF pass' is not 'safe'. Check the domain the authentication belongs to."},
+
+  {id:'l2-google',level:2,channel:'email',isPhishing:false,
+    subject:'Security alert: new sign-in on Windows',
+    from:{name:'Google',email:'no-reply@accounts.google.com',spf:'pass',dkim:'pass',returnPath:'3a91@bounces.google.com'},
+    to:'you@email.com',date:'10:42 AM',
+    body:["Your Google Account was just signed in to on a new Windows device. You're getting this email to make sure it was you.","If this was you, you don't need to do anything.","If not, we'll help you secure your account."],
+    cta:{label:'Check activity',display:'Check activity',real:'https://myaccount.google.com/notifications'},
+    flags:[
+      {sel:'from',text:'Real, exact Google domain',why:"accounts.google.com is Google's actual account domain — not a lookalike with extra words bolted on."},
+      {sel:'auth',text:'Clean auth on the real domain',why:"SPF and DKIM pass and belong to google.com. The link lands on myaccount.google.com, a genuine property."},
+      {sel:'body',text:'Informative, optional action',why:"It says you need do nothing if it was you. No password requested, no countdown."},
+    ],
+    explain:"Legitimate. It looks like the fake Microsoft alert above — same format — but every detail checks out. The difference is in the domain, not the vibe."},
+
+  {id:'l2-qr',level:2,channel:'qr',isPhishing:true,
+    subject:'Mandatory MFA migration — scan to re-enroll your authenticator by Monday',
+    from:{name:'IT Security',email:'no-reply@company-mfa-portal.com',spf:'pass',dkim:'none',returnPath:'bounce@company-mfa-portal.com'},
+    to:'you@email.com',date:'Thu 8:40 AM',
+    body:['We are migrating all staff to a new authenticator app this week.','Scan the QR code below with your phone camera and sign in to complete enrollment. Accounts not migrated by Monday will be locked.'],
+    qr:{seed:'company-mfa-portal-enroll-x91',decodes:'https://company-mfa-portal.com/enroll?u=staff&r=mfa'},
+    flags:[
+      {sel:'qr',text:'QR hides its destination',why:"You can't read a URL inside a QR code with the naked eye. Decoded, it points to company-mfa-portal.com — an external lookalike, not your real sign-in."},
+      {sel:'from',text:'External lookalike domain',why:"Real IT doesn't enroll MFA from 'company-mfa-portal.com'. The brand-ish name is the disguise."},
+      {sel:'body',text:'Scan-with-your-phone redirect',why:"Sending you to your phone moves you off the managed desktop — away from URL filtering and onto a device where you scrutinize links less."},
+      {sel:'auth',text:'No DKIM signature',why:"The message isn't signed by your organization. Combined with the external domain, that's the tell."},
+    ],
+    explain:"Quishing (QR phishing). The QR is just an obfuscated link — it bypasses the habit of reading a URL, and pushes you onto your phone. Enroll MFA only from a portal you opened yourself."},
+
+  {id:'l3-bec',level:3,channel:'email',isPhishing:true,
+    subject:'Quick favor — are you at your desk?',
+    from:{name:'Marcus Ellingsworth',email:'m.ellingsworth.ceo@gmail.com',spf:'pass',dkim:'pass',returnPath:'m.ellingsworth.ceo@gmail.com',replyTo:'m.ellingsworth.ceo@gmail.com',note:'Display name matches your CEO; the address does not.'},
+    to:'you@email.com',date:'7:51 AM',
+    body:["Hi — I'm stuck in back-to-back meetings and can't take calls.","I need you to handle something discreetly for a client gift. Can you pick up 6 Apple gift cards ($200 each) and send me the codes? I'll approve the reimbursement today.","Please keep this between us until I announce it. Time-sensitive — let me know once it's done."],
+    flags:[
+      {sel:'from',text:'Display-name spoof, freemail address',why:"The name reads like your CEO, but the address is a generic gmail.com account. Anyone can set a display name; the address is what's real."},
+      {sel:'body',text:'Secrecy + authority + urgency',why:"'Keep this between us', 'time-sensitive', and impersonated authority suppress your instinct to verify."},
+      {sel:'body',text:'Gift cards = irreversible',why:"Gift card codes are untraceable and unrecoverable — the universal tell of a payment scam. No real executive requests this."},
+    ],
+    explain:"Business Email Compromise. No malware, no link — only psychology. The defense is a habit: any unusual money or gift-card request, even from 'the boss', gets confirmed on a second channel you start yourself."},
+
+  {id:'l3-login',level:3,channel:'web',isPhishing:true,
+    addr:{display:'accounts.gооgle.com',real:'https://xn--ggle-0nd6a.com/accounts/signin',punycode:'xn--ggle-0nd6a.com',tls:'DV cert issued 2 days ago'},
+    pageTitle:'Sign in',pageSub:'Use your Google Account',
+    flags:[
+      {sel:'addr',text:'Punycode in the bar',why:"Those 'o's are Cyrillic 'о' (U+043E). The browser shows the true ASCII form 'xn--ggle-0nd6a.com'. An 'xn--' prefix means non-standard characters — treat it as a red alert on a login page."},
+      {sel:'tls',text:'Padlock ≠ trustworthy',why:"There's a valid padlock, but it's a free DV cert minted two days ago. HTTPS means the connection is encrypted — it says nothing about who owns the site."},
+      {sel:'page',text:'Pixel-perfect clone',why:"The page is a flawless copy of Google's sign-in. Visual fidelity is trivial to fake; the address bar and cert are what you verify."},
+    ],
+    explain:"Credential harvesting via a punycode look-alike domain. The clone is perfect and the padlock is green — neither matters. Read the real host in the bar; if you arrived via a link, stop."},
+
+  {id:'l3-cal',level:3,channel:'calendar',isPhishing:true,
+    title:'URGENT: Mailbox quota review — join now to avoid lockout',
+    organizer:{name:'IT Service Desk',email:'calendar-invite@meetings-sync.net'},
+    when:'Today · 3:00 – 3:30 PM',location:'Microsoft Teams Meeting',
+    join:{display:'Join Microsoft Teams Meeting',real:'https://meetings-sync.net/teams/redirect?u=join&id=88a1'},
+    body:['Your mailbox has exceeded its limit. Join this short session and sign in to verify your account before it is locked.','This invitation was added to your calendar automatically.'],
+    flags:[
+      {sel:'organizer',text:'External organizer domain',why:"Real IT meetings come from your own org's domain, not 'meetings-sync.net'. 'IT Service Desk' is just a label."},
+      {sel:'join',text:'Off-domain join link',why:"The join link isn't teams.microsoft.com — it routes through meetings-sync.net to a fake sign-in. Real Teams links go to teams.microsoft.com."},
+      {sel:'body',text:'Sign-in pretext + urgency',why:"Legitimate meetings don't ask you to 'sign in to verify your account'. The lockout threat supplies the pressure."},
+      {sel:'title',text:'Urgency in the title',why:"'URGENT… join now to avoid lockout' is engineered panic — unusual for a routine calendar invite."},
+    ],
+    explain:"Calendar-invite phishing. Invites can auto-add to your calendar, lending false legitimacy. The payload is the join link and the 'sign in to verify' step. Join from your real app, not an invite's button."},
+
+  {id:'l3-vish',level:3,channel:'voice',isPhishing:true,
+    caller:{name:'"Microsoft Support"',number:'+1 (888) 215-0049'},date:'Voicemail · 0:41',
+    transcript:[
+      {who:'caller',sel:'claim',text:"This is the Microsoft security team. Our systems have detected that your computer is sending out virus alerts and your license has been compromised."},
+      {who:'caller',sel:'ask',text:"To remove the infection, please download and install the remote support tool 'AnyDesk' so a technician can access your PC, and have your banking app open to verify the refund."},
+      {who:'caller',sel:'callback',text:"Call us back urgently on this number. If you do not, we will be forced to suspend your computer's license permanently."},
+    ],
+    flags:[
+      {sel:'claim',text:'Unsolicited "we detected a virus"',why:"Microsoft does not monitor your personal PC and will never cold-call about infections. The 'detected' claim is fabricated alarm."},
+      {sel:'ask',text:'Remote-access tool + banking app',why:"Installing AnyDesk/TeamViewer hands them your screen. Asking you to open banking 'for a refund' is how they drain accounts."},
+      {sel:'callback',text:'Urgent callback + threat',why:"The deadline and 'license suspended' threat push you to act before thinking. Real support doesn't threaten you into calling back."},
+    ],
+    explain:"Vishing (voice phishing). No link to click — the channel is a phone call. The tells: an unsolicited 'infection' claim, a push to install remote-access software, and a threat to force a callback. Hang up; never grant remote access to an inbound caller."},
+
+  {id:'l3-legit',level:3,channel:'email',isPhishing:false,
+    subject:'Scheduled MFA re-enrollment — action needed by Fri',
+    from:{name:'VUMC Identity Services',email:'identity@vumc.org',spf:'pass',dkim:'pass',returnPath:'bounce@vumc.org',note:'Matches your real org domain.'},
+    to:'you@vumc.org',date:'9:05 AM',
+    body:['As part of the annual identity review, all staff must re-enroll their authenticator by Friday.','Start from the portal you normally use: open it from your bookmark or the intranet homepage, then go to Security > Authenticator.','We will never ask for your password or a one-time code by email or phone.'],
+    flags:[
+      {sel:'from',text:'Your exact organization domain',why:"Sender, reply-to, and return-path are all vumc.org — your real internal domain, with clean authentication."},
+      {sel:'body',text:'Tells you NOT to use a link',why:"It directs you to your own bookmark/intranet rather than embedding a login link — exactly what real security teams encourage."},
+      {sel:'body',text:'States what it will never do',why:"It explicitly says it will never ask for your password or OTP. Attackers want those; this mail refuses to."},
+    ],
+    explain:"Legitimate — a deliberate contrast. A real deadline can exist without being a scam. Tells of safety: your exact internal domain, clean auth, no harvesting link, and a promise never to ask for secrets."},
+];
+
+const LEVELS = [
+  {n:1,name:'Beginner',tag:'Obvious tells',icon:'target',desc:"Bad domains, blunt urgency, mismatched links. The core moves attackers make."},
+  {n:2,name:'Intermediate',tag:'Convincing fakes',icon:'shieldalert',desc:"Lookalike domains, QR lures, e-signatures, mail that passes auth. Detail starts to deceive."},
+  {n:3,name:'Advanced',tag:'Targeted & subtle',icon:'sparkle',desc:"BEC, homoglyphs, punycode clones, calendar and voice attacks — plus legit mail you must NOT over-flag."},
+];
+const CHANNEL_META = {
+  email:{icon:'mail',label:'Email'},
+  sms:{icon:'sms',label:'SMS'},
+  web:{icon:'globe',label:'Web page'},
+  qr:{icon:'qr',label:'QR / Email'},
+  calendar:{icon:'cal',label:'Calendar invite'},
+  voice:{icon:'phone',label:'Phone call'},
+};
+
+/* ================================================================ */
+/*  STATE                                                             */
+/* ================================================================ */
+let state = {
+  screen: 'landing',
+  mode: 'level',    // 'level' | 'gauntlet'
+  level: 1,
+  deck: [],
+  idx: 0,
+  score: 0,
+  streak: 0,
+  stats: {right:0, caught:0, sus:0, fp:0},
+  mastery: {},
+  // per-question
+  marked: new Set(),
+  phase: 'hunt',   // 'hunt' | 'reveal'
+  verdict: null,
+  inspect: false,
+  hoverUrl: null,
+};
+
+function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
+
+function startLevel(lv){
+  state.deck = SCENARIOS.filter(s=>s.level===lv);
+  state.mode='level'; state.level=lv;
+  resetRound();
+  showScreen('play');
+}
+function startGauntlet(){
+  state.deck = shuffle(SCENARIOS).slice(0,10);
+  state.mode='gauntlet'; state.level=0;
+  resetRound();
+  showScreen('play');
+}
+function resetRound(){
+  state.idx=0; state.score=0; state.streak=0;
+  state.stats={right:0,caught:0,sus:0,fp:0};
+  resetQ();
+}
+function resetQ(){
+  state.marked=new Set(); state.phase='hunt';
+  state.verdict=null; state.inspect=false; state.hoverUrl=null;
+}
+
+/* ================================================================ */
+/*  QR RENDER                                                         */
+/* ================================================================ */
+function qrModules(seed,n=23){
+  let h=2166136261;
+  for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
+  const rnd=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)/4294967296);};
+  const g=Array.from({length:n},()=>Array.from({length:n},()=>rnd()>0.52));
+  const place=(ox,oy)=>{
+    for(let y=-1;y<8;y++)for(let x=-1;x<8;x++){const yy=oy+y,xx=ox+x;if(yy>=0&&yy<n&&xx>=0&&xx<n)g[yy][xx]=false;}
+    for(let y=0;y<7;y++)for(let x=0;x<7;x++){const edge=x===0||x===6||y===0||y===6;const core=x>=2&&x<=4&&y>=2&&y<=4;g[oy+y][ox+x]=edge||core;}
+  };
+  place(0,0);place(n-7,0);place(0,n-7);
+  return g;
+}
+function renderQR(seed){
+  const n=23,g=qrModules(seed,n),cell=Math.floor(164/n);
+  const totalPx=cell*n;
+  let cells='';
+  g.forEach((row,ri)=>row.forEach((on,ci)=>{
+    cells+=`<rect x="${ci*cell}" y="${ri*cell}" width="${cell}" height="${cell}" fill="${on?'#0b0c0e':'#fff'}"/>`;
+  }));
+  return `<div style="display:inline-block;background:#fff;padding:12px;border-radius:10px;position:relative;overflow:hidden;">
+    <svg width="${totalPx}" height="${totalPx}" viewBox="0 0 ${totalPx} ${totalPx}" xmlns="http://www.w3.org/2000/svg">${cells}</svg>
+    <div style="position:absolute;left:12px;right:12px;height:2px;background:linear-gradient(90deg,transparent,#34d399,transparent);opacity:.7;animation:scanLine 2s ease-in-out infinite alternate;"></div>
+  </div>`;
+}
+
+/* ================================================================ */
+/*  HUNT ZONES                                                        */
+/* ================================================================ */
+function hzClass(sel){
+  const s=state;
+  const sus=curSus();
+  const marked=s.marked.has(sel);
+  if(s.phase==='hunt') return marked ? 'hz marked' : 'hz';
+  if(sus.has(sel)&&marked)  return 'hz reveal-caught';
+  if(sus.has(sel)&&!marked) return 'hz reveal-missed';
+  if(!sus.has(sel)&&marked) return 'hz reveal-fp';
+  return 'hz';
+}
+function hzBadge(sel){
+  const sus=curSus();
+  const marked=state.marked.has(sel);
+  if(state.phase==='hunt'){ if(!marked) return ''; }
+  let col,svg;
+  if(state.phase==='hunt'&&marked){ col='#fbbf24'; svg=ic('flag',11,col); }
+  else if(sus.has(sel)&&marked){ col='#34d399'; svg=ic('check',11,col); }
+  else if(sus.has(sel)&&!marked){ col='#fb7185'; svg=ic('alert',11,col); }
+  else if(!sus.has(sel)&&marked){ col='#74757c'; svg=ic('x',11,col); }
+  else return '';
+  return `<span class="hz-badge" style="border:1px solid ${col};">${svg}</span>`;
+}
+function hz(sel, html, block=false, style=''){
+  const cls = hzClass(sel)+(block?' block':'');
+  return `<span class="${cls}" style="${style}" data-sel="${sel}" onclick="toggleMark('${sel}')">${html}${hzBadge(sel)}</span>`;
+}
+
+function toggleMark(sel){
+  if(state.phase!=='hunt') return;
+  if(state.marked.has(sel)) state.marked.delete(sel);
+  else state.marked.add(sel);
+  renderMain();
+  // update tip
+  const tip=document.getElementById('hunt-tip-count');
+  if(tip) tip.textContent = state.marked.size>0 ? ` — ${state.marked.size} flagged` : '';
+}
+window.toggleMark=toggleMark;
+
+function curSus(){
+  const s=SCENARIOS.find(x=>x.id===state.deck[state.idx]?.id);
+  if(!s||!s.isPhishing) return new Set();
+  return new Set(s.flags.map(f=>f.sel));
+}
+
+/* ================================================================ */
+/*  AUTH CHIP                                                         */
+/* ================================================================ */
+function authChip(label,status){
+  const ok=status==='pass',warn=status==='softfail';
+  const cls=ok?'auth-chip chip-pass':warn?'auth-chip chip-soft':'auth-chip chip-fail';
+  const ico=ok?ic('check',12,'currentColor'):ic('x',12,'currentColor');
+  return `<span class="${cls}">${ico} ${label}: ${status}</span>`;
+}
+
+/* ================================================================ */
+/*  MESSAGE RENDERS                                                   */
+/* ================================================================ */
+function renderEmail(s){
+  const f=s.from;
+  const inspHtml = state.inspect ? `
+    <div class="inspect-panel">
+      <div class="inspect-label">Header inspection</div>
+      ${hz('auth',`<div>
+        <div class="auth-chips">${authChip('SPF',f.spf)}${authChip('DKIM',f.dkim)}</div>
+        <div class="inspect-mono">return-path: ${f.returnPath}${f.replyTo?`<br>reply-to: ${f.replyTo}`:''}</div>
+      </div>`,true)}
+      ${f.note?`<div class="inspect-note">${ic('search',13,'#fbbf24')} ${f.note}</div>`:''}
+    </div>` : '';
+
+  const ctaReveal = (state.phase==='reveal'||state.marked.has('cta')) ?
+    `<div class="cta-goes">${ic('zap',11,'#fbbf24')} goes to: ${s.cta.real}</div>` : '';
+
+  const ctaHtml = s.cta ? `<div style="margin:18px 0 4px;">
+    ${hz('cta',`<span class="cta-btn ${s.isPhishing?'cta-phish':'cta-safe'}" onmouseenter="setHover('${s.cta.real}')" onmouseleave="setHover(null)">
+      ${ic('lock',13,'currentColor')} ${s.cta.label}
+    </span>`)}
+    <div class="cta-shows">shows: ${s.cta.display}</div>
+    ${ctaReveal}
+  </div>` : '';
+
+  return `
+    ${hz('subject',`<div style="font-size:18px;font-weight:600;color:#e8e9ec;line-height:1.3;letter-spacing:-.2px;margin-bottom:12px;">${s.subject}</div>`,true)}
+    <div class="email-from-row">
+      <div class="email-avatar">${f.name.charAt(0)}</div>
+      <div style="min-width:0;flex:1;">
+        <div class="email-name">${f.name}</div>
+        ${hz('from',`<span class="email-addr">&lt;${f.email}&gt;</span>`)}
+        ${inspHtml}
+      </div>
+      ${hz('date',`<span class="email-date">${s.date}</span>`)}
+    </div>
+    ${hz('body',`<div style="margin-top:12px;max-width:62ch;">${s.body.map(p=>`<p class="email-body-p">${p}</p>`).join('')}</div>`,true)}
+    ${ctaHtml}`;
+}
+
+function renderSms(s){
+  const linkReveal = (state.phase==='reveal'||state.marked.has('link')) && s.link ?
+    `<div class="cta-goes" style="margin-top:5px;">${ic('zap',11,'#fbbf24')} goes to: ${s.link.real}</div>` : '';
+  const linkHtml = s.link ? `${hz('link',`<span style="color:#34d399;font-family:'JetBrains Mono',monospace;font-size:13px;text-decoration:underline;cursor:pointer;" onmouseenter="setHover('${s.link.real}')" onmouseleave="setHover(null)">${s.link.display}</span>`)}${linkReveal}` : '';
+
+  return `<div class="sms-wrap">
+    <div class="sms-header">
+      ${hz('from',`<span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#e8e9ec;font-weight:600;">${s.from.name}</span>`)}
+      <div style="font-size:11px;color:#74757c;margin-top:3px;">Text Message · ${s.date}</div>
+    </div>
+    ${hz('body',`<div>${s.smsLines.map(l=>`<div class="sms-bubble">${l}</div>`).join('')}</div>`,true)}
+    <div style="margin-bottom:8px;">${linkHtml}</div>
+    ${s.smsFollow ? hz('follow',`<div class="sms-bubble">${s.smsFollow}</div>`,true) : ''}
+  </div>`;
+}
+
+function renderWeb(s){
+  const inspHtml = state.inspect ? `
+    <div class="inspect-panel">
+      <div class="inspect-label">Address &amp; certificate</div>
+      <div class="inspect-mono">
+        true host: ${hz('addr',`<span style="color:#fb7185;">${s.addr.punycode}</span>`)}<br>
+        full url: ${s.addr.real}<br>
+        certificate: ${hz('tls',`<span>${s.addr.tls}</span>`)}
+      </div>
+    </div>` : '';
+
+  return `<div class="browser-chrome">
+    <div class="browser-bar">
+      <div class="browser-dots">
+        <div class="browser-dot" style="background:#ff5f57;"></div>
+        <div class="browser-dot" style="background:#febc2e;"></div>
+        <div class="browser-dot" style="background:#28c840;"></div>
+      </div>
+      <div class="browser-url">
+        ${ic('lock',12,'#74757c')}
+        ${hz('addr',`<span style="flex:1;color:#e8e9ec;">${s.addr.display}</span>`)}
+      </div>
+    </div>
+    ${hz('page',`<div style="padding:40px 28px;display:grid;place-items:center;">
+      <div style="width:100%;max-width:300px;text-align:center;">
+        <div style="width:46px;height:46px;margin:0 auto 18px;border-radius:12px;background:#181a1f;border:1px solid rgba(255,255,255,0.14);display:grid;place-items:center;">${ic('key',20,'#9a9ba2')}</div>
+        <div style="font-size:20px;font-weight:600;color:#e8e9ec;">${s.pageTitle}</div>
+        <div style="font-size:13px;color:#9a9ba2;margin:4px 0 22px;">${s.pageSub}</div>
+        <div class="fake-form">
+          <input class="fake-inp" disabled placeholder="Email or phone"/>
+          <input class="fake-inp" disabled type="password" placeholder="Password"/>
+          <div class="fake-submit">Sign in</div>
+        </div>
+      </div>
+    </div>`,true)}
+  </div>
+  ${inspHtml}`;
+}
+
+function renderQrView(s){
+  const inspHtml = state.inspect ? `
+    <div class="inspect-panel" style="margin-top:10px;">
+      <div class="inspect-label">Header inspection</div>
+      ${hz('auth',`<div class="auth-chips">${authChip('SPF',s.from.spf)}${authChip('DKIM',s.from.dkim)}</div>`,true)}
+    </div>` : '';
+
+  const qrReveal = (state.phase==='reveal'||state.marked.has('qr')) ?
+    `<div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#fbbf24;margin-top:8px;text-align:center;">decodes to: ${s.qr.decodes}</div>` : '';
+
+  return `
+    ${hz('subject',`<div style="font-size:17px;font-weight:600;color:#e8e9ec;line-height:1.3;margin-bottom:12px;">${s.subject}</div>`,true)}
+    <div style="padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:14px;">
+      ${hz('from',`<span style="font-size:12.5px;color:#9a9ba2;font-family:'JetBrains Mono',monospace;">${s.from.name} &lt;${s.from.email}&gt;</span>`)}
+      ${inspHtml}
+    </div>
+    ${hz('body',`<div style="font-size:14.5px;color:#c9cace;line-height:1.7;max-width:60ch;">${s.body.map(p=>`<p style="margin:0 0 12px;">${p}</p>`).join('')}</div>`,true)}
+    <div style="display:flex;justify-content:center;margin-top:8px;">
+      ${hz('qr',`<div style="text-align:center;">
+        ${renderQR(s.qr.seed)}
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:'JetBrains Mono',monospace;color:#74757c;margin-top:10px;justify-content:center;">${ic('scan',12,'#74757c')} Scan with your phone camera</div>
+        ${qrReveal}
+      </div>`,true,'margin-bottom:0;')}
+    </div>`;
+}
+
+function renderCalendar(s){
+  const joinReveal = (state.phase==='reveal'||state.marked.has('join')) ?
+    `<div class="cta-goes" style="margin-top:8px;">${ic('zap',11,'#fbbf24')} join link goes to: ${s.join.real}</div>` : '';
+  return `
+    <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;">
+      <div style="width:40px;height:40px;border-radius:10px;background:#0e0f12;border:1px solid rgba(255,255,255,0.14);display:grid;place-items:center;flex-shrink:0;">${ic('cal',19,'#9a9ba2')}</div>
+      <div style="flex:1;min-width:0;">
+        ${hz('title',`<div style="font-size:16.5px;font-weight:600;color:#e8e9ec;line-height:1.3;">${s.title}</div>`,true)}
+        <div style="font-size:12.5px;color:#9a9ba2;margin-top:4px;font-family:'JetBrains Mono',monospace;">${s.when}</div>
+      </div>
+    </div>
+    <div class="cal-meta-grid">
+      <span style="color:#74757c;">Organizer</span>
+      ${hz('organizer',`<span style="color:#e8e9ec;font-family:'JetBrains Mono',monospace;font-size:12.5px;">${s.organizer.name} &lt;${s.organizer.email}&gt;</span>`)}
+      <span style="color:#74757c;">Location</span>
+      <span style="color:#9a9ba2;">${s.location}</span>
+    </div>
+    ${hz('body',`<div style="font-size:14px;color:#c9cace;line-height:1.7;max-width:58ch;">${s.body.map(p=>`<p style="margin:0 0 11px;">${p}</p>`).join('')}</div>`,true)}
+    <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      ${hz('join',`<span class="cta-btn cta-phish" style="cursor:pointer;" onmouseenter="setHover('${s.join.real}')" onmouseleave="setHover(null)">${ic('volume',14,'currentColor')} ${s.join.display}</span>`)}
+      <span style="font-size:12px;color:#74757c;">Accept · Maybe · Decline</span>
+    </div>
+    ${joinReveal}`;
+}
+
+function renderVoice(s){
+  return `
+    <div class="voice-header">
+      <div class="voice-avatar">${ic('phone',20,'#fb7185')}</div>
+      <div style="flex:1;">
+        ${hz('caller',`<span style="font-size:14.5px;font-weight:600;color:#e8e9ec;">${s.caller.name}</span>`)}
+        <div style="font-size:12.5px;color:#9a9ba2;font-family:'JetBrains Mono',monospace;margin-top:2px;">${s.caller.number} · Incoming call</div>
+      </div>
+      <div style="display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#74757c;font-family:'JetBrains Mono',monospace;">${ic('voicemail',13,'#74757c')} ${s.date}</div>
+    </div>
+    <div style="font-size:10.5px;color:#74757c;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;font-family:'JetBrains Mono',monospace;">Call transcript</div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      ${s.transcript.map((seg,i)=>`
+        <div class="transcript-row">
+          <div class="transcript-num">${i+1}</div>
+          ${hz(seg.sel,`<div class="transcript-text">"${seg.text}"</div>`,true,'flex:1;')}
+        </div>`).join('')}
+    </div>`;
+}
+
+/* ================================================================ */
+/*  SCREENS                                                           */
+/* ================================================================ */
+function renderLanding(){
+  const counts={1:SCENARIOS.filter(s=>s.level===1).length, 2:SCENARIOS.filter(s=>s.level===2).length, 3:SCENARIOS.filter(s=>s.level===3).length};
+  const tierHtml = LEVELS.map(lv=>{
+    const m=state.mastery[lv.n];
+    return `<button class="tier-btn" onclick="startLevel(${lv.n})">
+      <div class="tier-icon-wrap">${ic(lv.icon,22,'#34d399')}</div>
+      <div>
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+          <span class="tier-name">${lv.name}</span>
+          <span class="tier-tag">${lv.tag}</span>
+          ${m?`<span class="tier-best">best ${m.verdict}/${m.total}</span>`:''}
+        </div>
+        <div class="tier-desc">${lv.desc}</div>
+      </div>
+      <div class="tier-arrow"><span class="tier-count">${counts[lv.n]}</span>${ic('arrow',20,'currentColor')}</div>
+    </button>`;
+  }).join('');
+
+  const gm=state.mastery.gauntlet;
+  return `<div class="fade-in">
+  <div class="hero-grid">
+    <div>
+      <div class="hero-tag">${ic('shield',13,'#34d399')} SECURITY AWARENESS TRAINER</div>
+      <h1 class="hero-h1">Hunt the <span>tells</span><br>before they catch you.</h1>
+      <p class="hero-p">Don't just read about phishing — find it. Tap the suspicious parts of each message, check headers and link destinations, then call it. You're scored on what you catch, what you miss, and what you wrongly flag.</p>
+      <div class="hero-stats">
+        <div><div class="hero-stat-v">${SCENARIOS.length}</div><div class="hero-stat-l">scenarios</div></div>
+        <div><div class="hero-stat-v">6</div><div class="hero-stat-l">attack channels</div></div>
+        <div><div class="hero-stat-v">0</div><div class="hero-stat-l">data stored</div></div>
+      </div>
+    </div>
+    <div class="hero-aside">
+      <div class="hero-aside-from">${ic('mail',13,'currentColor')} from: alert@regions-bank.<span class="danger">security-verify.com</span></div>
+      <div class="hero-aside-subj">Account LIMITED — verify in 24h</div>
+      <div class="hero-aside-body">Confirm your identity immediately or your account will be permanently closed…</div>
+      <div class="hero-aside-chip">${ic('cross',12,'#fbbf24')} 4 tells hidden in this one</div>
+    </div>
+  </div>
+  <div class="tier-label">Choose a tier</div>
+  <div class="tier-list">
+    ${tierHtml}
+    <button class="tier-btn gauntlet-btn" onclick="startGauntlet()">
+      <div class="tier-icon-wrap gauntlet-icon-wrap">${ic('cross',22,'#34d399')}</div>
+      <div>
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+          <span class="tier-name">The Gauntlet</span>
+          <span class="tier-tag">mixed exam</span>
+          ${gm?`<span class="tier-best">best ${gm.verdict}/${gm.total}</span>`:''}
+        </div>
+        <div class="tier-desc">10 random scenarios from every tier and channel, shuffled. No warm-up. Find out how sharp you really are.</div>
+      </div>
+      <div class="tier-arrow"><span class="tier-count">10</span>${ic('arrow',20,'currentColor')}</div>
+    </button>
+  </div>
+  <p class="landing-note">Every message is a harmless simulation. Links are disabled, nothing is transmitted, and no results are saved. The goal is pattern recognition you can carry to a real inbox.</p>
+  </div>`;
+}
+
+window.startLevel=startLevel;
+window.startGauntlet=startGauntlet;
+
+function setHover(url){
+  state.hoverUrl=url;
+  const sb=document.getElementById('statusbar');
+  if(!sb) return;
+  if(url){
+    sb.className='statusbar active';
+    sb.innerHTML=`${ic('zap',12,'currentColor')} Actually goes to: ${url}`;
+  } else {
+    sb.className='statusbar';
+    sb.innerHTML=`${ic('eye',12,'currentColor')} Hover a link to preview its true destination`;
+  }
+}
+window.setHover=setHover;
+
+function toggleInspect(){
+  state.inspect=!state.inspect;
+  renderMain();
+}
+window.toggleInspect=toggleInspect;
+
+function submitVerdict(v){
+  if(state.phase==='reveal') return;
+  state.verdict=v; state.phase='reveal';
+  const s=state.deck[state.idx];
+  const sus=new Set(s.isPhishing?s.flags.map(f=>f.sel):[]);
+  const verdictCorrect=(v==='phish')===s.isPhishing;
+  const caught=[...sus].filter(x=>state.marked.has(x)).length;
+  const missed=[...sus].filter(x=>!state.marked.has(x)).length;
+  const fp=[...state.marked].filter(x=>!sus.has(x)).length;
+  state.stats.right+=(verdictCorrect?1:0);
+  state.stats.caught+=caught;
+  state.stats.sus+=sus.size;
+  state.stats.fp+=fp;
+  if(verdictCorrect){
+    state.streak++;
+    state.score=Math.max(0,state.score+120+caught*40-fp*20+state.streak*15);
+  } else {
+    state.streak=0;
+    state.score=Math.max(0,state.score+caught*40-fp*20);
+  }
+  renderMain();
+}
+window.submitVerdict=submitVerdict;
+
+function nextQ(){
+  if(state.idx+1<state.deck.length){
+    state.idx++;
+    resetQ();
+    renderMain();
+    window.scrollTo({top:0,behavior:'smooth'});
+    return;
+  }
+  // save mastery
+  const key=state.mode==='gauntlet'?'gauntlet':state.level;
+  const cur={verdict:state.stats.right,total:state.deck.length};
+  const prev=state.mastery[key];
+  if(!prev||cur.verdict>prev.verdict) state.mastery[key]=cur;
+  showScreen('results');
+}
+window.nextQ=nextQ;
+
+function renderStage(){
+  const s=state.deck[state.idx];
+  const deck=state.deck;
+  const ch=CHANNEL_META[s.channel];
+  const sus=curSus();
+
+  // progress pips
+  const pips=deck.map((_,i)=>{
+    let cls='pip';
+    if(i<state.idx) cls+=' done';
+    else if(i===state.idx) cls+=' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  const streakHtml=state.streak>1?`<span class="meta-streak">${ic('flame',13,'currentColor')} ${state.streak}</span>`:'';
+
+  // inspect button
+  const showInspect=s.channel==='email'||s.channel==='web'||s.channel==='qr';
+  const inspBtnHtml=showInspect?`<button class="inspect-btn" onclick="toggleInspect()">
+    ${state.inspect?ic('eyeoff',14,'currentColor'):ic('search',14,'currentColor')}
+    ${state.inspect?'Hide technical details':s.channel==='web'?'Inspect address & certificate':'Inspect headers (SPF / DKIM)'}
+  </button>`:'';
+
+  // message
+  let msgHtml='';
+  if(s.channel==='email') msgHtml=renderEmail(s);
+  else if(s.channel==='sms') msgHtml=renderSms(s);
+  else if(s.channel==='web') msgHtml=renderWeb(s);
+  else if(s.channel==='qr') msgHtml=renderQrView(s);
+  else if(s.channel==='calendar') msgHtml=renderCalendar(s);
+  else if(s.channel==='voice') msgHtml=renderVoice(s);
+
+  const hasStatusbar=s.channel!=='voice';
+
+  // verdict / reveal
+  let bottomHtml='';
+  if(state.phase==='hunt'){
+    bottomHtml=`<div class="verdict-grid">
+      <button class="verdict-btn danger" onclick="submitVerdict('phish')">${ic('shieldalert',18,'currentColor')} Phishing attempt</button>
+      <button class="verdict-btn safe" onclick="submitVerdict('safe')">${ic('shieldcheck',18,'currentColor')} Legitimate</button>
+    </div>`;
+  } else {
+    const verdictCorrect=(state.verdict==='phish')===s.isPhishing;
+    const col=verdictCorrect?'#34d399':'#fb7185';
+    const caughtSels=[...sus].filter(x=>state.marked.has(x));
+    const missedSels=[...sus].filter(x=>!state.marked.has(x));
+    const fpSels=[...state.marked].filter(x=>!sus.has(x));
+    const isLast=state.idx+1===deck.length;
+
+    const rows=[
+      ...caughtSels.map(sel=>{const fl=s.flags.find(f=>f.sel===sel);return {icon:ic('check',15,'#34d399'),title:fl.text,tag:'you caught this',tagCol:'#34d399',why:fl.why};}),
+      ...missedSels.map(sel=>{const fl=s.flags.find(f=>f.sel===sel);return {icon:ic('alert',15,'#fb7185'),title:fl.text,tag:'you missed this',tagCol:'#fb7185',why:fl.why};}),
+      ...(!s.isPhishing?s.flags.map(fl=>({icon:ic('check',15,'#34d399'),title:fl.text,tag:'',tagCol:'',why:fl.why})):[]),
+      ...fpSels.map(sel=>{const fl=s.flags.find(f=>f.sel===sel);return {icon:ic('x',15,'#74757c'),title:fl?fl.text:'You flagged this',tag:'false flag',tagCol:'#74757c',why:fl?fl.why:'Nothing here was a tell — this element was fine. Over-flagging trains the wrong instinct.'};})
+    ];
+    const rowsHtml=rows.map((r,i)=>`
+      <div class="breakdown-row">
+        <div style="margin-top:1px;flex-shrink:0;">${r.icon}</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+            <span style="font-size:13.5px;font-weight:600;color:#e8e9ec;">${r.title}</span>
+            ${r.tag?`<span class="breakdown-tag" style="color:${r.tagCol};border:1px solid ${r.tagCol}44;">${r.tag}</span>`:''}
+          </div>
+          <div style="font-size:13px;color:#9a9ba2;line-height:1.6;margin-top:3px;max-width:64ch;">${r.why}</div>
+        </div>
+      </div>`).join('');
+
+    const subText=s.isPhishing
+      ?`Caught ${caughtSels.length}/${sus.size} tells${fpSels.length?` · ${fpSels.length} false flag${fpSels.length>1?'s':''}`:''}`
+      :(fpSels.length?`${fpSels.length} false flag${fpSels.length>1?'s':''} — this message was safe`:'Clean read — nothing here was a trap.');
+
+    bottomHtml=`<div class="fade-in" style="margin-top:20px;">
+      <div class="reveal-banner ${verdictCorrect?'correct':'wrong'}">
+        <div class="reveal-icon" style="background:${col}1f;border:1px solid ${col}44;">${verdictCorrect?ic('check',22,col):ic('x',22,col)}</div>
+        <div>
+          <div class="reveal-title" style="color:${col};">${verdictCorrect?'Correct':'Not quite'} — this was ${s.isPhishing?'phishing':'legitimate'}</div>
+          <div class="reveal-sub">${subText}</div>
+        </div>
+      </div>
+      <p class="reveal-explain">${s.explain}</p>
+      <div class="breakdown-wrap">
+        <div class="breakdown-head">${s.isPhishing?'Breakdown':'Why it checks out'}</div>
+        ${rowsHtml}
+      </div>
+      <button class="next-btn" onclick="nextQ()">${isLast?'See results':'Next message'} ${ic('arrow',17,'currentColor')}</button>
+    </div>`;
+  }
+
+  const modeLabel=state.mode==='gauntlet'?`Tier ${s.level} · spotted in the wild`:'Inspect before you decide';
+
+  return `<div class="fade-in">
+  <div class="progress-bar">
+    <div class="progress-pips">${pips}</div>
+    <div class="progress-meta">
+      <span class="meta-pos">${String(state.idx+1).padStart(2,'0')}/${String(deck.length).padStart(2,'0')}</span>
+      <span class="meta-score">${ic('award',13,'currentColor')} ${state.score}</span>
+      ${streakHtml}
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap;">
+    <span class="channel-tag">${ic(ch.icon,13,'currentColor')} ${ch.label}</span>
+    <span class="channel-sub">${modeLabel}</span>
+  </div>
+  ${state.phase==='hunt'?`<div class="hunt-tip">
+    <div style="flex-shrink:0;margin-top:1px;">${ic('cross',16,'#fbbf24')}</div>
+    <span>Tap anything that looks suspicious to flag it<span id="hunt-tip-count">${state.marked.size>0?` — ${state.marked.size} flagged`:''}</span>. Inspect first, then make your call below.</span>
+  </div>`:''}
+  <div class="msg-card">
+    <div class="msg-body">${msgHtml}</div>
+    ${hasStatusbar?`<div class="statusbar" id="statusbar">${ic('eye',12,'currentColor')} Hover a link to preview its true destination</div>`:''}
+  </div>
+  ${inspBtnHtml}
+  ${bottomHtml}
+  </div>`;
+}
+
+function renderResults(){
+  const {stats,deck,mode,level,mastery}=state;
+  const total=deck.length;
+  const correct=stats.right;
+  const pct=Math.round(correct/total*100);
+  const detect=stats.sus>0?Math.round(stats.caught/stats.sus*100):null;
+  const band=pct>=90
+    ?{t:'Sharp eye',c:'#34d399',m:"You're catching the subtle ones. Keep this instinct warm — attackers iterate constantly."}
+    :pct>=60
+    ?{t:'Solid instincts',c:'#fbbf24',m:"A good foundation. Replay the misses and watch how the domain and headers gave them away."}
+    :{t:'Worth a rematch',c:'#fb7185',m:"No shame — these are built to fool people. Go slow, inspect every message, and flag the tells yourself."};
+
+  const nextLv=mode==='level'&&level<3?level+1:null;
+  const title=mode==='gauntlet'?'The Gauntlet':LEVELS[level-1]?.name;
+
+  const statCards=`<div style="display:grid;grid-template-columns:${detect!==null?'1fr 1fr':'1fr'};gap:12px;margin-bottom:16px;">
+    <div class="stat-card">
+      <div style="font-size:12.5px;color:#9a9ba2;">Verdicts correct</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin:6px 0 12px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;color:${band.c};">${correct}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#74757c;">/ ${total}</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${band.c};"></div></div>
+    </div>
+    ${detect!==null?`<div class="stat-card">
+      <div style="font-size:12.5px;color:#9a9ba2;">Tells caught</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin:6px 0 12px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;color:#34d399;">${detect}%</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#74757c;">${stats.caught}/${stats.sus}${stats.fp?` · ${stats.fp} false`:''}</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill" style="width:${detect}%;background:#34d399;"></div></div>
+    </div>`:''}
+  </div>`;
+
+  const takeaways=[
+    'Read domains right-to-left — the true owner is the last two labels before the first slash.',
+    'Hover before you click. Link text is decoration; only the destination is real.',
+    "A padlock and 'SPF pass' mean encrypted and authenticated — not safe. Check WHICH domain.",
+    'QR codes, calendar invites, and phone calls are phishing channels too. Verify on one you start.',
+  ].map((t,i)=>`<div style="display:flex;gap:11px;padding:9px 0;border-top:${i?'1px solid rgba(255,255,255,0.08)':'none'};">
+    ${ic('check',16,'#34d399')}
+    <span style="font-size:13.5px;color:#c9cace;line-height:1.55;">${t}</span>
+  </div>`).join('');
+
+  const btns=[
+    nextLv?`<button class="next-btn" onclick="startLevel(${nextLv})">Try ${LEVELS[nextLv-1].name} ${ic('arrow',17,'currentColor')}</button>`:'',
+    `<button class="ghost-btn" onclick="${mode==='gauntlet'?'startGauntlet()':'startLevel('+level+')'}">
+      ${ic('replay',15,'currentColor')} Replay
+    </button>`,
+    `<button class="ghost-btn" onclick="showScreen('landing')">${ic('back',15,'currentColor')} All tiers</button>`,
+  ].join('');
+
+  return `<div class="results-wrap">
+    <div style="text-align:center;margin-bottom:28px;">
+      <div style="width:60px;height:60px;border-radius:16px;margin:0 auto 18px;background:${band.c}1a;border:1px solid ${band.c}44;display:grid;place-items:center;">
+        ${mode==='gauntlet'?ic('cross',28,band.c):ic('shieldcheck',28,band.c)}
+      </div>
+      <div style="font-size:12px;font-family:'JetBrains Mono',monospace;color:#74757c;letter-spacing:1.5px;text-transform:uppercase;">${title} complete</div>
+      <h2 style="font-size:32px;font-weight:700;color:#e8e9ec;margin:8px 0 0;letter-spacing:-.8px;">${band.t}</h2>
+    </div>
+    ${statCards}
+    <p style="font-size:13.5px;color:#9a9ba2;line-height:1.65;margin:0 0 22px;text-align:center;">${band.m}</p>
+    <div class="stat-card" style="margin-bottom:24px;">
+      <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#74757c;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;">Carry these to your real inbox</div>
+      ${takeaways}
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">${btns}</div>
+  </div>`;
+}
+
+/* ================================================================ */
+/*  ROUTER                                                            */
+/* ================================================================ */
+function showScreen(s){
+  state.screen=s;
+  const sub=document.getElementById('header-sub');
+  if(sub) sub.textContent=s==='play'
+    ?`${state.mode==='gauntlet'?'Gauntlet':LEVELS[state.level-1]?.name} · ${state.idx+1}/${state.deck.length}`
+    :'recognition trainer';
+  renderMain();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+window.showScreen=showScreen;
+
+function renderMain(){
+  const main=document.getElementById('main');
+  if(!main) return;
+  let html='';
+  if(state.screen==='landing') html=renderLanding();
+  else if(state.screen==='play') html=renderStage();
+  else if(state.screen==='results') html=renderResults();
+  main.innerHTML=html;
+  // update header sub on play
+  if(state.screen==='play'){
+    const sub=document.getElementById('header-sub');
+    if(sub) sub.textContent=`${state.mode==='gauntlet'?'Gauntlet':LEVELS[state.level-1]?.name} · ${state.idx+1}/${state.deck.length}`;
+  }
+}
+
+// boot
+renderMain();
+</script>
+</body>
+</html>
